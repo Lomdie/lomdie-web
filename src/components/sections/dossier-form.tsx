@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import { CheckCircle2 } from "lucide-react";
@@ -52,6 +52,60 @@ async function optimizePhoto(file: File): Promise<File> {
     type: "image/jpeg",
     lastModified: Date.now(),
   });
+}
+
+const ACCEPTED_STATUS_OPTIONS = [
+  { value: "celibataire", label: "Célibataire" },
+  { value: "divorce", label: "Divorcé(e)" },
+  { value: "veuf", label: "Veuf(ve)" },
+];
+
+const BODY_TYPE_OPTIONS = [
+  { value: "mince", label: "Mince" },
+  { value: "moyenne", label: "Moyenne" },
+  { value: "athletique", label: "Athlétique" },
+  { value: "embonpoint", label: "Embonpoint" },
+];
+
+// HTML has no "at least one" constraint: every box stays required until one is checked.
+function RequiredCheckboxGroup({
+  name,
+  idPrefix,
+  options,
+  className,
+}: {
+  name: string;
+  idPrefix: string;
+  options: { value: string; label: string }[];
+  className: string;
+}) {
+  const [selected, setSelected] = useState<string[]>([]);
+
+  return (
+    <div className={className}>
+      {options.map((option) => (
+        <div key={option.value} className="flex items-center gap-2">
+          <Checkbox
+            id={`${idPrefix}-${option.value}`}
+            name={name}
+            value={option.value}
+            required={selected.length === 0}
+            checked={selected.includes(option.value)}
+            onCheckedChange={(checked) =>
+              setSelected((current) =>
+                checked
+                  ? [...current, option.value]
+                  : current.filter((value) => value !== option.value)
+              )
+            }
+          />
+          <Label htmlFor={`${idPrefix}-${option.value}`} className="font-normal">
+            {option.label}
+          </Label>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function FieldError({ message }: { message?: string }) {
@@ -164,7 +218,16 @@ export function DossierForm({ calLink = "" }: { calLink?: string }) {
   }
 
   return (
-    <form action={formAction} className="mx-auto max-w-2xl space-y-6">
+    <form
+      // The "action" prop resets the form after each submission, photos included.
+      // Submitting manually keeps the input when the server rejects it.
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        startTransition(() => formAction(formData));
+      }}
+      className="mx-auto max-w-2xl space-y-6"
+    >
       <Section title="Votre profil">
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -181,7 +244,7 @@ export function DossierForm({ calLink = "" }: { calLink?: string }) {
 
         <div className="space-y-1.5">
           <Label>Vous êtes</Label>
-          <RadioGroup name="gender" defaultValue="femme" className="flex gap-6">
+          <RadioGroup name="gender" required defaultValue="femme" className="flex gap-6">
             <div className="flex items-center gap-2">
               <RadioGroupItem value="femme" id="d-gender-femme" />
               <Label htmlFor="d-gender-femme" className="font-normal">Une femme</Label>
@@ -210,11 +273,11 @@ export function DossierForm({ calLink = "" }: { calLink?: string }) {
         <div className="grid gap-5 sm:grid-cols-3">
           <div className="space-y-1.5">
             <Label htmlFor="birthDate">Date de naissance</Label>
-            <Input id="birthDate" name="birthDate" type="date" />
+            <Input id="birthDate" name="birthDate" required type="date" />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="country">Pays de résidence</Label>
-            <Input id="country" name="country" defaultValue="France" />
+            <Input id="country" name="country" required defaultValue="France" />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="city">Ville</Label>
@@ -225,15 +288,18 @@ export function DossierForm({ calLink = "" }: { calLink?: string }) {
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="yearsInCountry">Ancienneté dans le pays (années)</Label>
-            <Input id="yearsInCountry" name="yearsInCountry" type="number" min={0} />
+            <Input id="yearsInCountry" name="yearsInCountry" required type="number" min={0} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="maritalStatus">Statut</Label>
             <select
               id="maritalStatus"
               name="maritalStatus"
+              required
+              defaultValue=""
               className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
             >
+              <option value="" disabled>Choisir...</option>
               <option value="celibataire">Célibataire</option>
               <option value="divorce">Divorcé(e)</option>
               <option value="veuf">Veuf(ve)</option>
@@ -244,42 +310,42 @@ export function DossierForm({ calLink = "" }: { calLink?: string }) {
         <div className="grid gap-5 sm:grid-cols-3">
           <div className="space-y-1.5">
             <Label htmlFor="childrenCount">Nombre d&apos;enfants</Label>
-            <Input id="childrenCount" name="childrenCount" type="number" min={0} defaultValue={0} />
+            <Input id="childrenCount" name="childrenCount" required type="number" min={0} defaultValue={0} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="heightCm">Taille (cm)</Label>
-            <Input id="heightCm" name="heightCm" type="number" min={100} max={230} />
+            <Input id="heightCm" name="heightCm" required type="number" min={100} max={230} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="occupation">Métier</Label>
-            <Input id="occupation" name="occupation" />
+            <Input id="occupation" name="occupation" required />
           </div>
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="tribe">Tribu</Label>
-            <Input id="tribe" name="tribe" placeholder="Ex. Bamendjou, Ewondo, Sawa..." />
+            <Input id="tribe" name="tribe" required placeholder="Ex. Bamendjou, Ewondo, Sawa..." />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="religion">Religion</Label>
-            <Input id="religion" name="religion" />
+            <Input id="religion" name="religion" required />
           </div>
         </div>
 
         <div className="space-y-1.5">
           <Label htmlFor="singleDuration">Depuis combien de temps êtes-vous célibataire ?</Label>
-          <Input id="singleDuration" name="singleDuration" placeholder="Ex. 2 ans" />
+          <Input id="singleDuration" name="singleDuration" required placeholder="Ex. 2 ans" />
         </div>
 
         <div className="space-y-1.5">
           <Label htmlFor="hobbies">Vos centres d&apos;intérêt</Label>
-          <Textarea id="hobbies" name="hobbies" rows={3} />
+          <Textarea id="hobbies" name="hobbies" required rows={3} />
         </div>
 
         <div className="space-y-1.5">
           <Label htmlFor="personality">Comment décririez-vous votre personnalité ?</Label>
-          <Textarea id="personality" name="personality" rows={3} />
+          <Textarea id="personality" name="personality" required rows={3} />
         </div>
       </Section>
 
@@ -290,73 +356,56 @@ export function DossierForm({ calLink = "" }: { calLink?: string }) {
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="searchAgeRange">Tranche d&apos;âge souhaitée</Label>
-            <Input id="searchAgeRange" name="searchAgeRange" placeholder="Ex. 28-35" />
+            <Input id="searchAgeRange" name="searchAgeRange" required placeholder="Ex. 28-35" />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="searchMaxChildren">Nombre d&apos;enfants maximum accepté</Label>
-            <Input id="searchMaxChildren" name="searchMaxChildren" type="number" min={0} />
+            <Input id="searchMaxChildren" name="searchMaxChildren" required type="number" min={0} />
           </div>
         </div>
 
         <div className="space-y-1.5">
           <Label>Statut accepté</Label>
-          <div className="flex flex-wrap gap-5">
-            {[
-              { value: "celibataire", label: "Célibataire" },
-              { value: "divorce", label: "Divorcé(e)" },
-              { value: "veuf", label: "Veuf(ve)" },
-            ].map((option) => (
-              <div key={option.value} className="flex items-center gap-2">
-                <Checkbox
-                  id={`search-status-${option.value}`}
-                  name="searchMaritalStatus"
-                  value={option.value}
-                />
-                <Label htmlFor={`search-status-${option.value}`} className="font-normal">
-                  {option.label}
-                </Label>
-              </div>
-            ))}
-          </div>
+          <RequiredCheckboxGroup
+            name="searchMaritalStatus"
+            idPrefix="search-status"
+            options={ACCEPTED_STATUS_OPTIONS}
+            className="flex flex-wrap gap-5"
+          />
+          <FieldError message={state.fieldErrors?.searchMaritalStatus} />
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="searchHeightRange">Tranche de taille acceptée</Label>
-            <Input id="searchHeightRange" name="searchHeightRange" placeholder="Ex. 165-180 cm" />
+            <Input id="searchHeightRange" name="searchHeightRange" required placeholder="Ex. 165-180 cm" />
           </div>
           <div className="space-y-1.5">
             <Label>Carrures physiques souhaitées</Label>
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                { value: "mince", label: "Mince" },
-                { value: "moyenne", label: "Moyenne" },
-                { value: "athletique", label: "Athlétique" },
-                { value: "embonpoint", label: "Embonpoint" },
-              ].map((option) => (
-                <div key={option.value} className="flex items-center gap-2">
-                  <Checkbox id={`search-body-${option.value}`} name="searchBodyType" value={option.value} />
-                  <Label htmlFor={`search-body-${option.value}`} className="font-normal">{option.label}</Label>
-                </div>
-              ))}
-            </div>
+            <RequiredCheckboxGroup
+              name="searchBodyType"
+              idPrefix="search-body"
+              options={BODY_TYPE_OPTIONS}
+              className="grid grid-cols-2 gap-3"
+            />
+            <FieldError message={state.fieldErrors?.searchBodyType} />
           </div>
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="searchTribe">Tribu acceptée</Label>
-            <Input id="searchTribe" name="searchTribe" />
+            <Input id="searchTribe" name="searchTribe" required />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="searchReligion">Religion acceptée</Label>
-            <Input id="searchReligion" name="searchReligion" />
+            <Input id="searchReligion" name="searchReligion" required />
           </div>
         </div>
 
         <div className="space-y-1.5">
           <Label htmlFor="searchQualities">Qualités que vous recherchez chez cette personne</Label>
-          <Textarea id="searchQualities" name="searchQualities" rows={3} />
+          <Textarea id="searchQualities" name="searchQualities" required rows={3} />
         </div>
       </Section>
 

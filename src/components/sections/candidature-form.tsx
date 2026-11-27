@@ -71,7 +71,7 @@ export function CandidatureForm({ calLink }: { calLink: string }) {
 
       <div className="space-y-1.5">
         <Label>Vous êtes</Label>
-        <RadioGroup name="gender" defaultValue="femme" className="flex gap-6">
+        <RadioGroup name="gender" required defaultValue="femme" className="flex gap-6">
           <div className="flex items-center gap-2">
             <RadioGroupItem value="femme" id="gender-femme" />
             <Label htmlFor="gender-femme" className="font-normal">Une femme</Label>
@@ -106,7 +106,10 @@ export function CandidatureForm({ calLink }: { calLink: string }) {
         <Label htmlFor="motivation">
           Parlez-nous un peu de vous et de ce que vous recherchez
         </Label>
-        <Textarea id="motivation" name="motivation" rows={4} />
+        <Textarea id="motivation" name="motivation" rows={4} required />
+        {state.fieldErrors?.motivation && (
+          <p className="text-xs text-destructive">{state.fieldErrors.motivation}</p>
+        )}
       </div>
 
       {state.status === "error" && state.message && (

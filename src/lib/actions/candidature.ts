@@ -11,7 +11,7 @@ const candidatureSchema = z.object({
   gender: z.enum(["homme", "femme"], { message: "Merci de préciser votre genre" }),
   email: z.string().trim().email("Adresse email invalide"),
   phone: z.string().trim().min(6, "Numéro de téléphone invalide"),
-  motivation: z.string().trim().max(2000).optional(),
+  motivation: z.string().trim().min(1, "Ce champ est requis").max(2000),
 });
 
 export interface CandidatureFormState {
@@ -54,7 +54,7 @@ export async function submitCandidature(
     gender: parsed.data.gender,
     email: parsed.data.email,
     phone: parsed.data.phone,
-    motivation: parsed.data.motivation || null,
+    motivation: parsed.data.motivation,
   });
 
   if (error) {

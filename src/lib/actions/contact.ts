@@ -7,7 +7,7 @@ import { sendContactConfirmationEmail } from "@/lib/email";
 const contactSchema = z.object({
   name: z.string().trim().min(1, "Le nom est requis"),
   email: z.string().trim().email("Adresse email invalide"),
-  phone: z.string().trim().optional(),
+  phone: z.string().trim().min(6, "Numéro de téléphone invalide"),
   message: z.string().trim().min(1, "Le message est requis").max(2000),
 });
 
@@ -41,7 +41,7 @@ export async function submitContact(
   const { error } = await supabase.from("contact_submissions").insert({
     name: parsed.data.name,
     email: parsed.data.email,
-    phone: parsed.data.phone || null,
+    phone: parsed.data.phone,
     message: parsed.data.message,
   });
 

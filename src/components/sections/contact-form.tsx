@@ -43,7 +43,10 @@ export function ContactForm() {
 
       <div className="space-y-1.5">
         <Label htmlFor="phone">Téléphone</Label>
-        <Input id="phone" name="phone" type="tel" autoComplete="tel" />
+        <Input id="phone" name="phone" type="tel" required autoComplete="tel" />
+        {state.fieldErrors?.phone && (
+          <p className="text-xs text-destructive">{state.fieldErrors.phone}</p>
+        )}
       </div>
 
       <div className="space-y-1.5">
