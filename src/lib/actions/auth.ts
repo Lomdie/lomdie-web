@@ -3,7 +3,6 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createAuthedServerClient } from "@/lib/supabase/server";
-import { getSiteUrl } from "@/lib/site-url";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Adresse email invalide"),
@@ -67,15 +66,57 @@ export async function requestPasswordReset(
   }
 
   const supabase = await createAuthedServerClient();
-  await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${getSiteUrl()}/auth/callback?next=/admin/nouveau-mot-de-passe`,
-  });
+  await supabase.auth.resetPasswordForEmail(parsed.data.email);
 
   return {
     status: "success",
     message:
       "Si un compte existe avec cette adresse, un email de réinitialisation vient d'être envoyé.",
   };
+}
+
+const emailLinkSchema = z.object({
+  tokenHash: z.string().min(1),
+  type: z.enum(["invite", "recovery"]),
+});
+
+export interface ConfirmEmailLinkState {
+  status: "idle" | "error";
+  message?: string;
+}
+
+// The token is consumed on form submission only, so that mail scanners
+// opening the link do not invalidate it.
+export async function confirmEmailLink(
+  _prevState: ConfirmEmailLinkState,
+  formData: FormData
+): Promise<ConfirmEmailLinkState> {
+  const invalidLink: ConfirmEmailLinkState = {
+    status: "error",
+    message: "Ce lien est invalide ou a expiré.",
+  };
+
+  const parsed = emailLinkSchema.safeParse({
+    tokenHash: formData.get("tokenHash"),
+    type: formData.get("type"),
+  });
+
+  if (!parsed.success) {
+    return invalidLink;
+  }
+
+  const supabase = await createAuthedServerClient();
+  const { error } = await supabase.auth.verifyOtp({
+    token_hash: parsed.data.tokenHash,
+    type: parsed.data.type,
+  });
+
+  if (error) {
+    console.error("confirmEmailLink failed", error);
+    return invalidLink;
+  }
+
+  redirect("/admin/nouveau-mot-de-passe");
 }
 
 const setPasswordSchema = z

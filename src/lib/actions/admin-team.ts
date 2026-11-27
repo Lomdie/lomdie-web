@@ -3,7 +3,6 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { createServiceRoleClient, createAuthedServerClient } from "@/lib/supabase/server";
-import { getSiteUrl } from "@/lib/site-url";
 
 const inviteSchema = z.object({
   email: z.string().trim().email("Adresse email invalide"),
@@ -35,9 +34,7 @@ export async function inviteTeamMember(
   }
 
   const admin = createServiceRoleClient();
-  const { error } = await admin.auth.admin.inviteUserByEmail(parsed.data.email, {
-    redirectTo: `${getSiteUrl()}/auth/callback?next=/admin/nouveau-mot-de-passe`,
-  });
+  const { error } = await admin.auth.admin.inviteUserByEmail(parsed.data.email);
 
   if (error) {
     console.error("inviteTeamMember failed", error);
@@ -58,6 +55,15 @@ export async function inviteTeamMember(
 }
 
 export async function removeTeamMember(userId: string): Promise<void> {
+  const authed = await createAuthedServerClient();
+  const {
+    data: { user },
+  } = await authed.auth.getUser();
+
+  if (!user) {
+    throw new Error("Unauthorized");
+  }
+
   const admin = createServiceRoleClient();
   await admin.auth.admin.deleteUser(userId);
   revalidatePath("/admin/equipe");

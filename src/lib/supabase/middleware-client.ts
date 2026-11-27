@@ -40,7 +40,9 @@ export async function updateSession(request: NextRequest, isAdminHost = false) {
   const isAdminRoute = rawPathname.startsWith("/admin");
   const isLoginRoute = rawPathname === "/admin/login";
   const isPublicAuthRoute =
-    isLoginRoute || rawPathname === "/admin/mot-de-passe-oublie";
+    isLoginRoute ||
+    rawPathname === "/admin/mot-de-passe-oublie" ||
+    rawPathname === "/admin/confirmation";
 
   if (isAdminRoute && !isPublicAuthRoute && !user) {
     const loginUrl = new URL("/admin/login", request.url);
